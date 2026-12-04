@@ -23,13 +23,14 @@ health_check:
 
 cors:
   # Only GraphOS Studio, plus one optional origin from ALLOWED_ORIGIN, can call the router from a browser.
+  # ALLOWED_ORIGIN falls back to the Studio origin when unset.
   # Add more of your own web apps' origins to this list — avoid allow_any_origin.
   policies:
     - origins:
         - https://studio.apollographql.com
         - ${env.ALLOWED_ORIGIN:-https://studio.apollographql.com}
 
-# Subgraph error details stay in the router's logs instead of going back to clients.
+# Clients get a generic message instead of subgraph error details.
 # Set `all: true` while you're debugging locally.
 include_subgraph_errors:
   all: false
