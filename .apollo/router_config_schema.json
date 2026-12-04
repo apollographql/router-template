@@ -9987,17 +9987,17 @@
             "type": "boolean"
           },
           "default": {
-            "request": true,
-            "router": true,
-            "http_request": true,
-            "parse_query": true,
-            "subgraph": true,
-            "execution": true,
-            "connect": true,
-            "connect_request": true,
+            "query_planning": true,
             "subgraph_request": true,
-            "supergraph": true,
-            "query_planning": true
+            "request": true,
+            "subgraph": true,
+            "http_request": true,
+            "execution": true,
+            "connect_request": true,
+            "parse_query": true,
+            "router": true,
+            "connect": true,
+            "supergraph": true
           }
         },
         "sampler": {
