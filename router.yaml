@@ -1,51 +1,47 @@
-# The runtime container comes with sensible defaults that work well for most use cases.
-# Uncomment the COPY and CMD lines in the Dockerfile to use this configuration.
+# Router configuration for this template.  The Dockerfile copies it to /config/router_config.yaml.
+# Reference: https://www.apollographql.com/docs/graphos/routing/configuration
+#
+# These defaults are conservative — loosen them one setting at a time as you need to.
 
+supergraph:
+  listen: 0.0.0.0:${env.ROUTER_PORT:-4000}
+  # GraphOS Studio's Explorer reads your schema from GraphOS, so it works without introspection.
+  # Turn this on if a local tool (an IDE plugin, codegen) needs to introspect the router.
+  introspection: false
+
+# No landing page or embedded Sandbox — the router only answers GraphQL requests.
+# To try queries, set this deployment's URL as your variant's endpoint in Studio and use Explorer.
+homepage:
+  enabled: false
 sandbox:
   enabled: false
-supergraph:
-  introspection: true
-  listen: 0.0.0.0:${env.ROUTER_PORT:-4000}
-  query_planning:
-    cache:
-      in_memory:
-        limit: 512 # This is the default value
 
 health_check:
   listen: 0.0.0.0:8088
   enabled: true
-  path: /health # Optional, default: /health
-
-homepage:
-  enabled: false
-include_subgraph_errors:
-  all: true
+  path: /health
 
 cors:
-  # WARNING: allow_any_origin: true is NOT safe for production!
-  # This setting allows requests from any origin, which can lead to security vulnerabilities.
-  # 
-  # For development/testing: Keep as-is for quick experimentation
-  # For production: Replace with specific origins like:
-  #
-  # origins:
-  #   - "https://yourdomain.com"
-  #   - "https://app.yourdomain.com"
-  #   - "https://admin.yourdomain.com"
-  #
-  # You can also use environment variables:
-  # origins:
-  #   - "${env.FRONTEND_URL}"
-  #   - "${env.ADMIN_URL}"
-  allow_any_origin: true
+  # Only GraphOS Studio, plus one optional origin from ALLOWED_ORIGIN, can call the router from a browser.
+  # ALLOWED_ORIGIN falls back to the Studio origin when unset.
+  # Add more of your own web apps' origins to this list — avoid allow_any_origin.
+  policies:
+    - origins:
+        - https://studio.apollographql.com
+        - ${env.ALLOWED_ORIGIN:-https://studio.apollographql.com}
+
+# Clients get a generic message instead of subgraph error details.
+# Set `all: true` while you're debugging locally.
+include_subgraph_errors:
+  all: false
 
 limits:
-  parser_max_tokens: 15000 # This is the default value.
-  parser_max_recursion: 4096 # This is the default value.
-  max_depth: 100 # Must be 15 or larger to support standard introspection query
-  max_height: 200
-  max_aliases: 30
-  max_root_fields: 20
+  router:
+    # Operation limits need a GraphOS license, which the router gets from GraphOS at startup.
+    max_depth: 100 # Must be 15 or larger to support the standard introspection query
+    max_height: 200
+    max_aliases: 30
+    max_root_fields: 20
 
 telemetry:
   instrumentation:
