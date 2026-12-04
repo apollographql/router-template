@@ -117,10 +117,10 @@ You can run the Apollo Router locally using a supergraph schema file instead of 
 
 4. **Create a modified Dockerfile** for local development:
    ```dockerfile
-   FROM ghcr.io/apollographql/apollo-runtime:0.0.14_router2.5.0_mcp-server0.7.0
+   FROM ghcr.io/apollographql/apollo-runtime:0.0.114_router2.19.1_mcp-server2.3.1
    
    # Copy the router configuration
-   COPY data/router.yaml /config/router_config.yaml
+   COPY router.yaml /config/router_config.yaml
    
    # Copy the composed supergraph schema
    COPY data/schema.graphql /config/schema.graphql
@@ -139,6 +139,8 @@ You can run the Apollo Router locally using a supergraph schema file instead of 
 
 ### Notes on Local Development
 
+- Without GraphOS the router has no license, so remove the `limits.router` operation limits from `router.yaml` first (see [Operation limits need GraphOS](#operation-limits-need-graphos))
+
 - The `supergraph.yaml` file defines your federated architecture
 - Update the subgraph URLs in `supergraph.yaml` to match your local setup
 - Re-run `rover supergraph compose` whenever you change your subgraph schemas
@@ -146,38 +148,27 @@ You can run the Apollo Router locally using a supergraph schema file instead of 
 
 ## Customization
 
-The runtime container comes with sensible defaults, but you can customize the router configuration:
+The Dockerfile copies `router.yaml` into the container as `/config/router_config.yaml`.  Edit `router.yaml`, then rebuild and redeploy.
 
-1. **Uncomment the lines in `Dockerfile`** to use a custom configuration:
-   ```dockerfile
-   COPY router.yaml /config.yaml
-   CMD ["--config", "/config.yaml"]
-   ```
+## Default configuration
 
-2. **Edit `router.yaml`** to customize your router behavior
+`router.yaml` starts with conservative defaults.  Loosen a setting when you need to.
 
-3. **Rebuild and redeploy** your container
+| Setting | Default | Why |
+|---|---|---|
+| `cors` | Only `https://studio.apollographql.com`, plus `ALLOWED_ORIGIN` if you set it | Browsers on other sites can't call your router.  Explorer in GraphOS Studio still works. |
+| `supergraph.introspection` | `false` | Explorer in Studio reads your schema from GraphOS, so it doesn't need introspection. |
+| `homepage`, `sandbox` | disabled | The router only answers GraphQL requests.  Use Explorer in Studio to try queries. |
+| `include_subgraph_errors.all` | `false` | Subgraph error details stay in the router's logs instead of reaching clients. |
+| `limits.router` | depth 100, height 200, 30 aliases, 20 root fields | Rejects oversized operations before they reach your subgraphs. |
 
-## ⚠️ Security Configuration
+### Allowing your own web app
 
-This template includes development-friendly defaults that **are not production-ready**. Review these settings before deploying to production:
+Set `ALLOWED_ORIGIN` to your app's origin, for example `https://app.example.com`, in your platform's environment variables.  For more than one origin, add them to `cors.policies[0].origins` in `router.yaml`.
 
-### CORS Configuration
-- **Current setting**: `allow_any_origin: true` - allows requests from any domain
-- **Security risk**: This can enable cross-site request forgery (CSRF) attacks
-- **For production**: Replace with specific origins in `router.yaml`:
-  ```yaml
-  cors:
-    origins:
-      - "https://yourdomain.com"
-      - "https://app.yourdomain.com"
-  ```
-- **Environment variables**: Use `${env.FRONTEND_URL}` for flexible deployments
+### Operation limits need GraphOS
 
-### Other Security Considerations
-- **Introspection**: Enabled by default (`introspection: true`) - disable in production
-- **Sandbox**: disabled by default
-- **Subgraph errors**: All errors exposed (`include_subgraph_errors.all: true`) - consider limiting in production
+The `limits.router` operation limits are licensed features.  The router gets its license from GraphOS when `APOLLO_KEY` and `APOLLO_GRAPH_REF` are set — every GraphOS plan includes them.  If you run without GraphOS, delete those four lines from `router.yaml` or the router won't start.
 
 ## Recommended Next Steps
 
@@ -187,9 +178,7 @@ Once you have your router deployed, consider these production-ready improvements
 - [ ] **Enable Renovate** on your repo to keep Router up to date
 - [ ] **Set up deployment previews** for PRs to test changes
 - [ ] **Configure subgraph secrets** so only your routers can access them
-- [ ] **Review security settings** in your router configuration:
-  - [ ] Configure appropriate CORS settings
-  - [ ] Set up proper authentication/authorization
+- [ ] **Set up authentication/authorization** for your graph
 - [ ] **Monitor your router** with GraphOS observability features
 - [ ] **Set up alerts** for important metrics and errors
 - [ ] **Configure caching** for better performance

@@ -1,8 +1,7 @@
 # renovate: datasource=docker depName=ghcr.io/apollographql/apollo-runtime extractVersion=^[^_]+
-FROM ghcr.io/apollographql/apollo-runtime:0.0.68_router2.15.0_mcp-server1.14.0
+FROM ghcr.io/apollographql/apollo-runtime:0.0.114_router2.19.1_mcp-server2.3.1
 
-# The runtime container comes with a set of default values that work well for most use cases.
-# Uncomment the line below if you'd like to modify the router configuration.
+# Replaces the runtime container's built-in router config with this repo's router.yaml.
 COPY router.yaml /config/router_config.yaml
 
 # For local development without GraphOS:
