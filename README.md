@@ -89,7 +89,7 @@ echo "APOLLO_GRAPH_REF=your-graph-ref-here" >> .env
 docker run -it --env-file .env -p 4000:4000 apollo-runtime
 ```
 
-The router only answers GraphQL requests, so opening it in a browser shows an error.  To try a query, set `http://localhost:4000` as your variant's endpoint in GraphOS Studio and use Explorer, or:
+Opening `http://localhost:4000` in a browser shows a landing page with an example request.  To use Explorer, set `http://localhost:4000` as your variant's endpoint in GraphOS Studio.  Or from a terminal:
 
 ```bash
 curl http://localhost:4000 -H 'content-type: application/json' -d '{"query":"{ __typename }"}'
@@ -122,9 +122,7 @@ You can run the Apollo Router locally using a supergraph schema file instead of 
 
 4. **Uncomment the schema `COPY` line in `Dockerfile`** so the image includes `data/schema.graphql`
 
-5. **Delete the `limits:` block from `router.yaml`** — operation limits need a GraphOS license (see [Operation limits need GraphOS](#operation-limits-need-graphos))
-
-6. **Run the router without GraphOS credentials**:
+5. **Run the router without GraphOS credentials**:
    ```bash
    # Build the container
    docker build -t apollo-router-local .
@@ -147,23 +145,16 @@ The Dockerfile copies `router.yaml` into the container as `/config/router_config
 
 ## Default configuration
 
-`router.yaml` starts with conservative defaults.  Loosen a setting when you need to.
+`router.yaml` only sets what a container deployment needs, so everything else uses the [router's defaults](https://www.apollographql.com/docs/graphos/routing/configuration):
 
-| Setting | Default | Why |
-|---|---|---|
-| `cors` | Only `https://studio.apollographql.com`, plus `ALLOWED_ORIGIN` if you set it | Browsers on other sites can't call your router.  Explorer in GraphOS Studio still works. |
-| `supergraph.introspection` | `false` | Explorer in Studio reads your schema from GraphOS, so it doesn't need introspection. |
-| `homepage`, `sandbox` | disabled | The router only answers GraphQL requests.  Use Explorer in Studio to try queries. |
-| `include_subgraph_errors.all` | `false` | Clients get a generic message instead of subgraph error details. |
-| `limits.router` | depth 100, height 200, 30 aliases, 20 root fields | Rejects oversized operations before they reach your subgraphs. |
+- Introspection and Sandbox are off.  Explorer in GraphOS Studio reads your schema from GraphOS, so it doesn't need them.
+- Opening the router in a browser shows a landing page with an example request.
+- Clients get a generic message instead of subgraph error details.
+- CORS allows only `https://studio.apollographql.com`, plus `ALLOWED_ORIGIN` if you set it.
 
 ### Allowing your own web app
 
 Set `ALLOWED_ORIGIN` to your app's origin in your platform's environment variables.  Use the exact origin — scheme, host and port if needed, with no path or trailing slash, for example `https://app.example.com`.  The router won't start with a trailing slash or `*`.  For more than one origin, add them to `cors.policies[0].origins` in `router.yaml`.
-
-### Operation limits need GraphOS
-
-The `limits.router` operation limits are licensed features.  The router gets its license from GraphOS when `APOLLO_KEY` and `APOLLO_GRAPH_REF` are set, including on the Free plan.  If you run without GraphOS, delete the whole `limits:` block from `router.yaml` or the router won't start.
 
 ## Recommended Next Steps
 
