@@ -3,14 +3,17 @@
   "extends": [
     "config:base",
     ":automergeMinor",
-    "schedule:automergeWeekdays"
+    "schedule:automergeWeekdays",
+    "helpers:pinGitHubActionDigests"
   ],
+  "gitIgnoredAuthors": ["41898282+github-actions[bot]@users.noreply.github.com"],
   "packageRules": [
     {
       "matchDatasources": ["docker"],
       "matchPackageNames": ["ghcr.io/apollographql/apollo-runtime"],
       "allowedVersions": "/^\\d+\\.\\d+\\.\\d+_router\\d+\\.\\d+\\.\\d+_mcp-server\\d+\\.\\d+\\.\\d+$/",
       "versioning": "loose",
+      "pinDigests": true,
       "prCreation": "immediate"
     }
   ]
