@@ -25,6 +25,7 @@ For more control or to use other platforms:
 2. **Set up your environment variables** in your deployment platform:
    - `APOLLO_KEY` - Your Graph API key
    - `APOLLO_GRAPH_REF` - Your graph reference (e.g., `my-graph@production`)
+   - `ALLOWED_ORIGIN` - Optional: your web app's origin (see [Allowing your own web app](#allowing-your-own-web-app))
 3. **Deploy using one of the options below**:
 
 **Railway**: Use the deploy button above or connect your repo in Railway
@@ -88,7 +89,11 @@ echo "APOLLO_GRAPH_REF=your-graph-ref-here" >> .env
 docker run -it --env-file .env -p 4000:4000 apollo-runtime
 ```
 
-Visit `http://localhost:4000` to access your router.
+Opening `http://localhost:4000` in a browser shows a landing page with an example request.  To use Explorer, set `http://localhost:4000` as your variant's endpoint in GraphOS Studio.  Or from a terminal:
+
+```bash
+curl http://localhost:4000 -H 'content-type: application/json' -d '{"query":"{ __typename }"}'
+```
 
 ## Running Locally Without GraphOS
 
@@ -115,26 +120,16 @@ You can run the Apollo Router locally using a supergraph schema file instead of 
    rover supergraph compose --config ./supergraph.yaml > data/schema.graphql
    ```
 
-4. **Create a modified Dockerfile** for local development:
-   ```dockerfile
-   FROM ghcr.io/apollographql/apollo-runtime:0.0.14_router2.5.0_mcp-server0.7.0
-   
-   # Copy the router configuration
-   COPY data/router.yaml /config/router_config.yaml
-   
-   # Copy the composed supergraph schema
-   COPY data/schema.graphql /config/schema.graphql
-   
-   ENTRYPOINT ["/init"]
-   ```
+4. **Uncomment the schema `COPY` line in `Dockerfile`** so the image includes `data/schema.graphql`
 
 5. **Run the router without GraphOS credentials**:
    ```bash
    # Build the container
    docker build -t apollo-router-local .
    
-   # Run without APOLLO_KEY and APOLLO_GRAPH_REF
-   docker run -it -p 4000:4000 apollo-router-local
+   # Run without APOLLO_KEY and APOLLO_GRAPH_REF.  DEV_MODE=1 turns on Sandbox and introspection
+   # at http://localhost:4000 — never set it on a deployed router.
+   docker run -it --env DEV_MODE=1 -p 4000:4000 apollo-router-local
    ```
 
 ### Notes on Local Development
@@ -146,38 +141,20 @@ You can run the Apollo Router locally using a supergraph schema file instead of 
 
 ## Customization
 
-The runtime container comes with sensible defaults, but you can customize the router configuration:
+The Dockerfile copies `router.yaml` into the container as `/config/router_config.yaml`.  Edit `router.yaml`, then rebuild and redeploy.
 
-1. **Uncomment the lines in `Dockerfile`** to use a custom configuration:
-   ```dockerfile
-   COPY router.yaml /config.yaml
-   CMD ["--config", "/config.yaml"]
-   ```
+## Default configuration
 
-2. **Edit `router.yaml`** to customize your router behavior
+`router.yaml` only sets what a container deployment needs, so everything else uses the [router's defaults](https://www.apollographql.com/docs/graphos/routing/configuration):
 
-3. **Rebuild and redeploy** your container
+- Introspection and Sandbox are off.  Explorer in GraphOS Studio reads your schema from GraphOS, so it doesn't need them.
+- Opening the router in a browser shows a landing page with an example request.
+- Clients get a generic message instead of subgraph error details.
+- CORS allows only `https://studio.apollographql.com`, plus `ALLOWED_ORIGIN` if you set it.
 
-## ⚠️ Security Configuration
+### Allowing your own web app
 
-This template includes development-friendly defaults that **are not production-ready**. Review these settings before deploying to production:
-
-### CORS Configuration
-- **Current setting**: `allow_any_origin: true` - allows requests from any domain
-- **Security risk**: This can enable cross-site request forgery (CSRF) attacks
-- **For production**: Replace with specific origins in `router.yaml`:
-  ```yaml
-  cors:
-    origins:
-      - "https://yourdomain.com"
-      - "https://app.yourdomain.com"
-  ```
-- **Environment variables**: Use `${env.FRONTEND_URL}` for flexible deployments
-
-### Other Security Considerations
-- **Introspection**: Enabled by default (`introspection: true`) - disable in production
-- **Sandbox**: disabled by default
-- **Subgraph errors**: All errors exposed (`include_subgraph_errors.all: true`) - consider limiting in production
+Set `ALLOWED_ORIGIN` to your app's origin in your platform's environment variables.  Use the exact origin — scheme, host and port if needed, with no path or trailing slash, for example `https://app.example.com`.  The router won't start with a trailing slash or `*`.  For more than one origin, add them to `cors.policies[0].origins` in `router.yaml`.
 
 ## Recommended Next Steps
 
@@ -187,9 +164,7 @@ Once you have your router deployed, consider these production-ready improvements
 - [ ] **Enable Renovate** on your repo to keep Router up to date
 - [ ] **Set up deployment previews** for PRs to test changes
 - [ ] **Configure subgraph secrets** so only your routers can access them
-- [ ] **Review security settings** in your router configuration:
-  - [ ] Configure appropriate CORS settings
-  - [ ] Set up proper authentication/authorization
+- [ ] **Set up authentication/authorization** for your graph
 - [ ] **Monitor your router** with GraphOS observability features
 - [ ] **Set up alerts** for important metrics and errors
 - [ ] **Configure caching** for better performance
