@@ -6,11 +6,14 @@
     "schedule:automergeWeekdays",
     "helpers:pinGitHubActionDigests"
   ],
+  // The schema workflow's bot, so its commits don't stall Renovate PRs.
   "gitIgnoredAuthors": ["41898282+github-actions[bot]@users.noreply.github.com"],
   "packageRules": [
     {
+      // The router ships inside this image.
       "matchDatasources": ["docker"],
       "matchPackageNames": ["ghcr.io/apollographql/apollo-runtime"],
+      // Release tags only.
       "allowedVersions": "/^\\d+\\.\\d+\\.\\d+_router\\d+\\.\\d+\\.\\d+_mcp-server\\d+\\.\\d+\\.\\d+$/",
       "versioning": "loose",
       "pinDigests": true,
