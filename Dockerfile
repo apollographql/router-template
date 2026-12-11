@@ -1,5 +1,5 @@
 # renovate: datasource=docker depName=ghcr.io/apollographql/apollo-runtime extractVersion=^[^_]+
-FROM ghcr.io/apollographql/apollo-runtime:0.0.117_router2.19.2_mcp-server2.3.1@sha256:420e6bb83d850276eb0e8d0e30581f2c1c10404e00fff49f3f73751da4d1372e
+FROM ghcr.io/apollographql/apollo-runtime:0.0.120_router2.19.2_mcp-server2.4.0@sha256:71906f66fe1ab38452f54f6f06b3cef2ec4b697b2c109f6519eca96521f12df9
 
 # Replaces the runtime container's built-in router config with this repo's router.yaml.
 COPY router.yaml /config/router_config.yaml
