@@ -1,5 +1,8 @@
 on:
+  pull_request:
+  workflow_dispatch:
   push:
+    branches: [main]
     paths:
       - Dockerfile
       - router.yaml

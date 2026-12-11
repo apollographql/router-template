@@ -2,6 +2,9 @@ on:
   push:
     paths:
       - Dockerfile
+permissions:
+  contents: write
+  actions: write
 jobs:
   update_schema:
     name: Update Router Config JSON Schema
@@ -24,3 +27,9 @@ jobs:
           git add .apollo/router_config_schema.json
           git commit -m "Update router config schema"
           git push
+      # Pushes made with GITHUB_TOKEN don't trigger workflows.
+      - name: Run smoke test on the new commit
+        if: ${{ failure() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run test.yaml --ref "$GITHUB_REF_NAME"
